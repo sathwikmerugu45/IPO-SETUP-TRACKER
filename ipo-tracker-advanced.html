@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPO Breakout Tracker - Live Data</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container { max-width: 1600px; margin: 0 auto; }
+        
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .api-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+        
+        .api-live {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        
+        .api-offline {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .controls {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+        
+        .control-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        label {
+            color: #4a5568;
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+        
+        select, input {
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+        
+        select:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #edf2f7;
+            color: #2d3748;
+        }
+        
+        .btn-secondary:hover {
+            background: #e2e8f0;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center;
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            color: #718096;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+        
+        .stocks-container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .table-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .auto-refresh {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255,255,255,0.2);
+            padding: 10px 15px;
+            border-radius: 8px;
+        }
+        
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+        }
+        
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255,255,255,0.3);
+            transition: 0.4s;
+            border-radius: 26px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: 0.4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider {
+            background-color: #48bb78;
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        thead {
+            background: #f7fafc;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #2d3748;
+            border-bottom: 2px solid #e2e8f0;
+            cursor: pointer;
+            user-select: none;
+            white-space: nowrap;
+        }
+        
+        th:hover {
+            background: #edf2f7;
+        }
+        
+        th.sorted-asc::after {
+            content: ' ↑';
+            color: #667eea;
+        }
+        
+        th.sorted-desc::after {
+            content: ' ↓';
+            color: #667eea;
+        }
+        
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        tr:hover {
+            background: #f7fafc;
+        }
+        
+        .stock-name {
+            font-weight: 600;
+            color: #2d3748;
+            font-size: 1.05em;
+        }
+        
+        .stock-symbol {
+            color: #718096;
+            font-size: 0.85em;
+            margin-top: 2px;
+        }
+        
+        .price {
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+        
+        .positive { color: #48bb78; }
+        .negative { color: #f56565; }
+        
+        .percentage-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+        
+        .badge-green { background: #c6f6d5; color: #22543d; }
+        .badge-yellow { background: #fef3c7; color: #92400e; }
+        .badge-red { background: #fed7d7; color: #742a2a; }
+        
+        .setup-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+        
+        .setup-hot { background: #fecaca; color: #991b1b; }
+        .setup-warm { background: #fed7aa; color: #9a3412; }
+        .setup-cool { background: #bae6fd; color: #075985; }
+        
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: #718096;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .last-updated {
+            color: #cbd5e0;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: slideDown 0.3s;
+        }
+        
+        @keyframes slideDown {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close:hover { color: #000; }
+        
+        @media (max-width: 768px) {
+            h1 { font-size: 1.8em; }
+            .control-row { grid-template-columns: 1fr; }
+            table { font-size: 0.85em; }
+            th, td { padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 IPO Breakout Tracker</h1>
+            <p class="subtitle" style="color: #718096; font-size: 1.1em; margin-bottom: 10px;">
+                Real-time tracking of Indian IPO stocks approaching their listing day highs
+            </p>
+            <div id="apiStatus" class="api-status api-offline">
+                <span class="status-dot" style="background: #f56565;"></span>
+                <span>Connecting to API...</span>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="control-row">
+                <div class="control-group">
+                    <label>🎯 Filter by Distance</label>
+                    <select id="distanceFilter">
+                        <option value="all">All Stocks</option>
+                        <option value="0-2" selected>0-2% Below (🔥 Hot Setup)</option>
+                        <option value="2-5">2-5% Below (⚡ Warm Setup)</option>
+                        <option value="5-10">5-10% Below</option>
+                        <option value="10+">10%+ Below</option>
+                        <option value="above">Above Listing High (Broken Out)</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>📅 Listing Year</label>
+                    <select id="yearFilter">
+                        <option value="all" selected>All Years</option>
+                        <option value="2026">2026</option>
+                        <option value="2025">2025</option>
+                        <option value="2024">2024</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>🔄 Sort By</label>
+                    <select id="sortBy">
+                        <option value="distance">Distance from High (Closest First)</option>
+                        <option value="date">Listing Date (Newest First)</option>
+                        <option value="volume">Volume (Highest First)</option>
+                        <option value="name">Name (A-Z)</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>🔍 Search Stock</label>
+                    <input type="text" id="searchInput" placeholder="Name or symbol...">
+                </div>
+            </div>
+
+            <div class="action-buttons">
+                <button class="btn btn-primary" onclick="refreshData()">
+                    🔄 Refresh Now
+                </button>
+                <button class="btn btn-secondary" onclick="exportToCSV()">
+                    📥 Export CSV
+                </button>
+                <button class="btn btn-secondary" onclick="showSettings()">
+                    ⚙️ Settings
+                </button>
+                <div class="auto-refresh">
+                    <span style="font-size: 0.9em; color: white;">Auto-refresh:</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="autoRefresh" onchange="toggleAutoRefresh()">
+                        <span class="slider"></span>
+                    </label>
+                    <span style="font-size: 0.9em; color: white;" id="refreshInterval">30s</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value" id="totalStocks">0</div>
+                <div class="stat-label">📊 Total IPO Stocks</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="hotSetups">0</div>
+                <div class="stat-label">🔥 Hot Setups (0-2%)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="warmSetups">0</div>
+                <div class="stat-label">⚡ Warm Setups (2-5%)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="brokenOut">0</div>
+                <div class="stat-label">✅ Broken Out</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="avgDistance">0%</div>
+                <div class="stat-label">📏 Avg Distance</div>
+            </div>
+        </div>
+
+        <div class="stocks-container">
+            <div class="table-header">
+                <div>
+                    <h2>📈 IPO Stocks Near Breakout</h2>
+                    <div class="last-updated" id="lastUpdated">Never updated</div>
+                </div>
+            </div>
+
+            <div id="loadingContainer" class="loading">
+                <div class="spinner"></div>
+                <p>Fetching live stock data...</p>
+            </div>
+
+            <div id="tableContainer" style="display: none; overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th onclick="sortByColumn('rank')">#</th>
+                            <th onclick="sortByColumn('name')">Stock Name</th>
+                            <th onclick="sortByColumn('listingDate')">Listing Date</th>
+                            <th onclick="sortByColumn('listingHigh')">Listing Day High</th>
+                            <th onclick="sortByColumn('currentPrice')">Current Price</th>
+                            <th onclick="sortByColumn('distance')">Distance %</th>
+                            <th onclick="sortByColumn('status')">Setup Status</th>
+                            <th onclick="sortByColumn('volume')">Volume</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stockTableBody"></tbody>
+                </table>
+            </div>
+
+            <div id="noDataContainer" class="loading" style="display: none;">
+                <p>📭 No stocks found matching your criteria</p>
+                <p style="font-size: 0.9em; margin-top: 10px;">Try adjusting your filters</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeSettings()">&times;</span>
+            <h2 style="margin-bottom: 20px;">⚙️ Settings</h2>
+            
+            <div class="control-group" style="margin-bottom: 20px;">
+                <label>API Endpoint</label>
+                <input type="text" id="apiEndpoint" value="http://localhost:5000/api" placeholder="Backend API URL">
+                <small style="color: #718096; margin-top: 5px;">Default: http://localhost:5000/api</small>
+            </div>
+            
+            <div class="control-group" style="margin-bottom: 20px;">
+                <label>Refresh Interval (seconds)</label>
+                <input type="number" id="refreshIntervalInput" value="30" min="10" max="300">
+            </div>
+            
+            <button class="btn btn-primary" onclick="saveSettings()">💾 Save Settings</button>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const CONFIG = {
+            API_ENDPOINT: 'http://localhost:5000/api',
+            REFRESH_INTERVAL: 30000, // 30 seconds
+            USE_MOCK_DATA: true // Set to false when backend is ready
+        };
+
+        // State
+        let stocksData = [];
+        let filteredData = [];
+        let autoRefreshTimer = null;
+        let currentSort = { column: 'distance', direction: 'asc' };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            setupEventListeners();
+            refreshData();
+        });
+
+        function setupEventListeners() {
+            document.getElementById('distanceFilter').addEventListener('change', filterAndDisplay);
+            document.getElementById('yearFilter').addEventListener('change', filterAndDisplay);
+            document.getElementById('sortBy').addEventListener('change', handleSortChange);
+            document.getElementById('searchInput').addEventListener('input', filterAndDisplay);
+        }
+
+        async function refreshData() {
+            showLoading();
+            
+            try {
+                if (CONFIG.USE_MOCK_DATA) {
+                    stocksData = await fetchMockData();
+                } else {
+                    stocksData = await fetchRealData();
+                }
+                
+                updateAPIStatus(true);
+                filterAndDisplay();
+                updateLastUpdated();
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                updateAPIStatus(false);
+                showError('Failed to fetch stock data');
+            }
+        }
+
+        async function fetchRealData() {
+            const response = await fetch(`${CONFIG.API_ENDPOINT}/ipo-stocks`);
+            if (!response.ok) throw new Error('API request failed');
+            const result = await response.json();
+            return result.data;
+        }
+
+        async function fetchMockData() {
+            // Mock data for demo - Replace with real API call
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    resolve([
+                        {
+                            name: "Shadowfax Technologies",
+                            symbol: "SHADOWFAX",
+                            listingDate: "2026-01-28",
+                            issuePrice: 124,
+                            listingHigh: 119.55,
+                            currentPrice: 119.00,
+                            volume: 2780000,
+                            hasBreachedHigh: false
+                        },
+                        {
+                            name: "Swiggy Ltd",
+                            symbol: "SWIGGY",
+                            listingDate: "2024-11-13",
+                            issuePrice: 390,
+                            listingHigh: 420,
+                            currentPrice: 401.50,
+                            volume: 5200000,
+                            hasBreachedHigh: false
+                        },
+                        {
+                            name: "Hyundai Motor India",
+                            symbol: "HYUNDAI",
+                            listingDate: "2024-10-22",
+                            issuePrice: 1960,
+                            listingHigh: 1968.80,
+                            currentPrice: 2180.80,
+                            volume: 1500000,
+                            hasBreachedHigh: true
+                        },
+                        {
+                            name: "NTPC Green Energy",
+                            symbol: "NTPCGREEN",
+                            listingDate: "2024-11-27",
+                            issuePrice: 108,
+                            listingHigh: 111.50,
+                            currentPrice: 89.47,
+                            volume: 8900000,
+                            hasBreachedHigh: false
+                        },
+                        {
+                            name: "Vishal Mega Mart",
+                            symbol: "VISHAL",
+                            listingDate: "2024-12-18",
+                            issuePrice: 78,
+                            listingHigh: 104,
+                            currentPrice: 105.20,
+                            volume: 3200000,
+                            hasBreachedHigh: true
+                        },
+                        {
+                            name: "Bharat Coking Coal",
+                            symbol: "BCCL",
+                            listingDate: "2026-01-19",
+                            issuePrice: 23,
+                            listingHigh: 45.21,
+                            currentPrice: 37.00,
+                            volume: 12500000,
+                            hasBreachedHigh: false
+                        },
+                        {
+                            name: "Bajaj Housing Finance",
+                            symbol: "BAJAJHFL",
+                            listingDate: "2024-09-11",
+                            issuePrice: 70,
+                            listingHigh: 150,
+                            currentPrice: 128.50,
+                            volume: 4500000,
+                            hasBreachedHigh: false
+                        },
+                        {
+                            name: "Ola Electric Mobility",
+                            symbol: "OLA",
+                            listingDate: "2024-08-09",
+                            issuePrice: 76,
+                            listingHigh: 91.20,
+                            currentPrice: 68.40,
+                            volume: 18500000,
+                            hasBreachedHigh: false
+                        }
+                    ]);
+                }, 1000);
+            });
+        }
+
+        function calculateDistance(stock) {
+            return ((stock.currentPrice - stock.listingHigh) / stock.listingHigh * 100);
+        }
+
+        function getSetupStatus(distance, hasBreached) {
+            if (hasBreached) {
+                return { label: '✅ Broken Out', class: 'setup-cool' };
+            }
+            
+            const absDistance = Math.abs(distance);
+            if (absDistance <= 2) {
+                return { label: '🔥 Hot Setup', class: 'setup-hot' };
+            } else if (absDistance <= 5) {
+                return { label: '⚡ Warm Setup', class: 'setup-warm' };
+            } else {
+                return { label: '👀 Watching', class: 'setup-cool' };
+            }
+        }
+
+        function filterAndDisplay() {
+            const distanceFilter = document.getElementById('distanceFilter').value;
+            const yearFilter = document.getElementById('yearFilter').value;
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+
+            filteredData = stocksData.filter(stock => {
+                const distance = Math.abs(calculateDistance(stock));
+                const year = stock.listingDate.split('-')[0];
+                const nameMatch = stock.name.toLowerCase().includes(searchTerm) || 
+                                stock.symbol.toLowerCase().includes(searchTerm);
+
+                let distanceMatch = true;
+                if (distanceFilter === '0-2' && (distance > 2 || stock.hasBreachedHigh)) distanceMatch = false;
+                if (distanceFilter === '2-5' && (distance <= 2 || distance > 5 || stock.hasBreachedHigh)) distanceMatch = false;
+                if (distanceFilter === '5-10' && (distance <= 5 || distance > 10 || stock.hasBreachedHigh)) distanceMatch = false;
+                if (distanceFilter === '10+' && (distance <= 10 || stock.hasBreachedHigh)) distanceMatch = false;
+                if (distanceFilter === 'above' && !stock.hasBreachedHigh) distanceMatch = false;
+
+                const yearMatch = yearFilter === 'all' || year === yearFilter;
+
+                return distanceMatch && yearMatch && nameMatch;
+            });
+
+            applySorting();
+            displayStocks();
+            updateStats();
+        }
+
+        function handleSortChange() {
+            const sortBy = document.getElementById('sortBy').value;
+            currentSort = { column: sortBy, direction: 'asc' };
+            applySorting();
+            displayStocks();
+        }
+
+        function applySorting() {
+            const { column, direction } = currentSort;
+            const multiplier = direction === 'asc' ? 1 : -1;
+
+            filteredData.sort((a, b) => {
+                let aVal, bVal;
+                
+                switch(column) {
+                    case 'distance':
+                        aVal = Math.abs(calculateDistance(a));
+                        bVal = Math.abs(calculateDistance(b));
+                        break;
+                    case 'date':
+                        aVal = new Date(a.listingDate);
+                        bVal = new Date(b.listingDate);
+                        return (bVal - aVal) * multiplier;
+                    case 'volume':
+                        aVal = a.volume;
+                        bVal = b.volume;
+                        return (bVal - aVal) * multiplier;
+                    case 'name':
+                        return a.name.localeCompare(b.name) * multiplier;
+                    default:
+                        return 0;
+                }
+                
+                return (aVal - bVal) * multiplier;
+            });
+        }
+
+        function displayStocks() {
+            const tbody = document.getElementById('stockTableBody');
+            tbody.innerHTML = '';
+
+            hideLoading();
+
+            if (filteredData.length === 0) {
+                document.getElementById('tableContainer').style.display = 'none';
+                document.getElementById('noDataContainer').style.display = 'block';
+                return;
+            }
+
+            document.getElementById('tableContainer').style.display = 'block';
+            document.getElementById('noDataContainer').style.display = 'none';
+
+            filteredData.forEach((stock, index) => {
+                const distance = calculateDistance(stock);
+                const setup = getSetupStatus(distance, stock.hasBreachedHigh);
+                const isPositive = distance >= 0;
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>#${index + 1}</strong></td>
+                    <td>
+                        <div class="stock-name">${stock.name}</div>
+                        <div class="stock-symbol">${stock.symbol}</div>
+                    </td>
+                    <td>${formatDate(stock.listingDate)}</td>
+                    <td class="price">₹${stock.listingHigh.toFixed(2)}</td>
+                    <td class="price ${isPositive ? 'positive' : 'negative'}">₹${stock.currentPrice.toFixed(2)}</td>
+                    <td>
+                        <span class="percentage-badge ${getDistanceBadgeClass(Math.abs(distance))}">
+                            ${distance >= 0 ? '+' : ''}${distance.toFixed(2)}%
+                        </span>
+                    </td>
+                    <td>
+                        <span class="setup-indicator ${setup.class}">${setup.label}</span>
+                    </td>
+                    <td>${formatVolume(stock.volume)}</td>
+                    <td>
+                        <button onclick="viewChart('${stock.symbol}')" 
+                                style="padding: 8px 15px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 0.9em;">
+                            📊 Chart
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function getDistanceBadgeClass(distance) {
+            if (distance <= 2) return 'badge-green';
+            if (distance <= 5) return 'badge-yellow';
+            return 'badge-red';
+        }
+
+        function updateStats() {
+            const hotSetups = stocksData.filter(s => !s.hasBreachedHigh && Math.abs(calculateDistance(s)) <= 2).length;
+            const warmSetups = stocksData.filter(s => !s.hasBreachedHigh && Math.abs(calculateDistance(s)) > 2 && Math.abs(calculateDistance(s)) <= 5).length;
+            const brokenOut = stocksData.filter(s => s.hasBreachedHigh).length;
+            
+            const notBreached = stocksData.filter(s => !s.hasBreachedHigh);
+            const avgDist = notBreached.length > 0 
+                ? notBreached.reduce((sum, s) => sum + Math.abs(calculateDistance(s)), 0) / notBreached.length
+                : 0;
+
+            document.getElementById('totalStocks').textContent = stocksData.length;
+            document.getElementById('hotSetups').textContent = hotSetups;
+            document.getElementById('warmSetups').textContent = warmSetups;
+            document.getElementById('brokenOut').textContent = brokenOut;
+            document.getElementById('avgDistance').textContent = avgDist.toFixed(2) + '%';
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function formatVolume(volume) {
+            if (volume >= 10000000) return (volume / 10000000).toFixed(2) + 'Cr';
+            if (volume >= 100000) return (volume / 100000).toFixed(2) + 'L';
+            return volume.toLocaleString('en-IN');
+        }
+
+        function updateLastUpdated() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const dateString = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+            document.getElementById('lastUpdated').textContent = `Last updated: ${dateString} at ${timeString}`;
+        }
+
+        function updateAPIStatus(isOnline) {
+            const statusEl = document.getElementById('apiStatus');
+            if (isOnline) {
+                statusEl.className = 'api-status api-live';
+                statusEl.innerHTML = '<span class="status-dot" style="background: #48bb78;"></span><span>🟢 Live Data</span>';
+            } else {
+                statusEl.className = 'api-status api-offline';
+                statusEl.innerHTML = '<span class="status-dot" style="background: #f56565;"></span><span>🔴 Offline Mode</span>';
+            }
+        }
+
+        function showLoading() {
+            document.getElementById('loadingContainer').style.display = 'block';
+            document.getElementById('tableContainer').style.display = 'none';
+            document.getElementById('noDataContainer').style.display = 'none';
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingContainer').style.display = 'none';
+        }
+
+        function showError(message) {
+            alert(message);
+        }
+
+        function toggleAutoRefresh() {
+            const isEnabled = document.getElementById('autoRefresh').checked;
+            
+            if (isEnabled) {
+                autoRefreshTimer = setInterval(refreshData, CONFIG.REFRESH_INTERVAL);
+            } else {
+                if (autoRefreshTimer) {
+                    clearInterval(autoRefreshTimer);
+                    autoRefreshTimer = null;
+                }
+            }
+        }
+
+        function viewChart(symbol) {
+            window.open(`https://www.tradingview.com/chart/?symbol=NSE:${symbol}`, '_blank');
+        }
+
+        function exportToCSV() {
+            let csv = 'Stock Name,Symbol,Listing Date,Listing High,Current Price,Distance %,Status,Volume\n';
+            
+            filteredData.forEach(stock => {
+                const distance = calculateDistance(stock);
+                const status = getSetupStatus(distance, stock.hasBreachedHigh).label;
+                csv += `"${stock.name}","${stock.symbol}","${stock.listingDate}",${stock.listingHigh},${stock.currentPrice},${distance.toFixed(2)},"${status}",${stock.volume}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ipo-breakout-tracker-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+        }
+
+        function showSettings() {
+            document.getElementById('settingsModal').style.display = 'block';
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').style.display = 'none';
+        }
+
+        function saveSettings() {
+            CONFIG.API_ENDPOINT = document.getElementById('apiEndpoint').value;
+            CONFIG.REFRESH_INTERVAL = parseInt(document.getElementById('refreshIntervalInput').value) * 1000;
+            
+            if (autoRefreshTimer) {
+                clearInterval(autoRefreshTimer);
+                autoRefreshTimer = setInterval(refreshData, CONFIG.REFRESH_INTERVAL);
+            }
+            
+            document.getElementById('refreshInterval').textContent = (CONFIG.REFRESH_INTERVAL / 1000) + 's';
+            closeSettings();
+            alert('Settings saved successfully!');
+        }
+
+        function sortByColumn(column) {
+            if (currentSort.column === column) {
+                currentSort.direction = currentSort.direction === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSort = { column, direction: 'asc' };
+            }
+            applySorting();
+            displayStocks();
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('settingsModal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
